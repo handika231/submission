@@ -1,3 +1,3 @@
 import 'package:flutter_solidart/flutter_solidart.dart';
 
-final classificationState = Signal(<String, num>{});
+Signal<Map<String, double>> classificationState = Signal(<String, double>{});

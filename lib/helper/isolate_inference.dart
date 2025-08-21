@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:camera/camera.dart';
 import 'package:image/image.dart' as image_lib;
+import 'package:submission_ml/state/classification_state.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 import '../model/inference_model.dart';
@@ -52,8 +53,6 @@ class IsolateInference {
 
       final result = _runInference(input, output, address);
 
-      log('Inference result: $result');
-
       int maxScore = result.reduce((a, b) => a + b);
       final keys = isolateModel.labels;
       final values = result
@@ -65,14 +64,17 @@ class IsolateInference {
 
       isolateModel.responsePort.send(classification);
 
-      final check = Map.fromEntries(
-        (classification.entries.toList()
-              ..sort((a, b) => a.value.compareTo(b.value)))
-            .reversed
-            .take(1),
-      );
-      for (var element in check.entries) {
-        log('Top classification: ${element.key} with score: ${element.value}');
+      //  take the top 1 classification result
+      final topResult = classification.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      if (topResult.isNotEmpty) {
+        classificationState.updateValue((value) {
+          return {topResult.first.key: topResult.first.value};
+        });
+
+        log(
+          'Top classification: ${topResult.first.key} with score: ${(topResult.first.value * 100).toStringAsFixed(2)}%',
+        );
       }
     }
   }

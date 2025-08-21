@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'dart:io';
 
 import 'package:dotted_border/dotted_border.dart';
@@ -6,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_solidart/flutter_solidart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:submission_ml/helper/picker_helper.dart';
+import 'package:submission_ml/pages/result_page.dart';
 import 'package:submission_ml/state/classification_state.dart';
 import 'package:submission_ml/state/image_state.dart';
 
 import '../helper/image_classification_helper.dart';
-import 'camera_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -62,16 +61,7 @@ class HomePage extends StatelessWidget {
                                       imagePathState.value = await PickerHelper
                                           .instance
                                           .pickFromCamera();
-                                      classificationState.value =
-                                          await ImageClassificationHelper
-                                              .instance
-                                              .inferenceCameraFrame(
-                                                imageFile: imagePathState.value,
-                                              );
 
-                                      log(
-                                        'classification ${classificationState.value}',
-                                      );
                                       if (context.mounted) {
                                         Navigator.pop(context);
                                       }
@@ -95,16 +85,6 @@ class HomePage extends StatelessWidget {
                                           .instance
                                           .pickFromGallery();
 
-                                      classificationState.value =
-                                          await ImageClassificationHelper
-                                              .instance
-                                              .inferenceCameraFrame(
-                                                imageFile: imagePathState.value,
-                                              );
-
-                                      log(
-                                        'classification ${classificationState.value}',
-                                      );
                                       if (context.mounted) {
                                         Navigator.pop(context);
                                       }
@@ -162,11 +142,14 @@ class HomePage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         child: Stack(
                           children: [
-                            Image.file(
-                              File(imagePathState.value!.path),
-                              height: 400,
-                              fit: BoxFit.cover,
-                              width: MediaQuery.sizeOf(context).width,
+                            Hero(
+                              tag: imagePathState.value!.path,
+                              child: Image.file(
+                                File(imagePathState.value!.path),
+                                height: 400,
+                                fit: BoxFit.cover,
+                                width: MediaQuery.sizeOf(context).width,
+                              ),
                             ),
                             Positioned(
                               right: 8,
@@ -200,6 +183,7 @@ class HomePage extends StatelessWidget {
                                         TextButton(
                                           onPressed: () {
                                             imagePathState.value = null;
+                                            classificationState.value = {};
                                             Navigator.of(context).pop();
                                           },
                                           child: Text(
@@ -235,30 +219,43 @@ class HomePage extends StatelessWidget {
               left: 24,
               right: 24,
               bottom: 24,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FilledButton.tonal(
+              child: SignalBuilder(
+                builder: (_, __) {
+                  return FilledButton.tonal(
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.green[400],
+                      backgroundColor: Colors.green[800],
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(builder: (context) => CameraPage()),
-                      );
-                    },
+                    onPressed: imagePathState.value != null
+                        ? () async {
+                            classificationState.value =
+                                await ImageClassificationHelper.instance
+                                    .inferenceCameraFrame(
+                                      imageFile: imagePathState.value,
+                                    );
+                            if (!context.mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ResultPage(
+                                  classificationResult:
+                                      classificationState.value,
+                                  imagePath: imagePathState.value!.path,
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
                     child: Text(
-                      'Custom Camera',
+                      'Analyze',
                       style: GoogleFonts.figtree(
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
                         fontSize: 16,
                       ),
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
